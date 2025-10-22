@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permiso Discover ROI Calculator</title>
+    {{ standard_header_includes }}
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            line-height: 1.6;
+            color: #1a1a2e;
+            background-color: #f8f9fa;
+        }
+        
+        .calculator-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: white;
+            padding: 40px;
+            border-radius: 12px 12px 0 0;
+            text-align: center;
+            margin: -40px -20px 0 -20px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .calculator-body {
+            background: white;
+            padding: 40px;
+            margin: 0 -20px;
+            border-radius: 0 0 12px 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .intro-section {
+            background: #f0f9ff;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 40px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .intro-section h2 {
+            color: #1e3a8a;
+            margin-bottom: 15px;
+        }
+
+        .intro-section p {
+            margin-bottom: 15px;
+            line-height: 1.8;
+            color: #374151;
+        }
+
+        .intro-section p:last-child {
+            margin-bottom: 0;
+        }
+        
+        .input-section, .results-section {
+            margin-bottom: 40px;
+        }
+        
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+        
+        input[type="number"], select {
+            padding: 12px 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+        
+        .help-text {
+            font-size: 0.85rem;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .assumptions-section {
+            background: #fef3c7;
+            border: 1px solid #fbbf24;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .assumptions-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            margin-bottom: 15px;
+        }
+
+        .assumptions-header h3 {
+            color: #92400e;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toggle-icon {
+            font-size: 1.2rem;
+            transition: transform 0.3s;
+        }
+
+        .toggle-icon.open {
+            transform: rotate(180deg);
+        }
+
+        .assumptions-content {
+            display: none;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        .assumptions-content.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .assumption-item {
+            background: white;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .assumption-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .assumption-label {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .assumption-value {
+            color: #3b82f6;
+            font-weight: 600;
+        }
+
+        .assumption-note {
+            font-size: 0.85rem;
+            color: #6b7280;
+            font-style: italic;
+            margin-top: 10px;
+        }
+        
+        .calculate-btn {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: block;
+            margin: 40px auto 0;
+        }
+        
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .results-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .roi-summary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .roi-number {
+            font-size: 3.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+        
+        .payback-period {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .breakdown-card {
+            background: #f9fafb;
+            padding: 25px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        
+        .breakdown-card.full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .breakdown-card h3 {
+            color: #1e3a8a;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+        }
+        
+        .breakdown-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .breakdown-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .item-label {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        
+        .item-value {
+            font-weight: 600;
+            color: #1a1a2e;
+        }
+        
+        .scenario-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .scenario-btn {
+            padding: 10px 20px;
+            border: 2px solid #e5e7eb;
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+        
+        .scenario-btn.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+        
+        .total-row {
+            background: #f0f9ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+        
+        .investment-reminder {
+            background: #fef3c7;
+            border: 1px solid #fbbf24;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .email-report-section {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        .email-report-section h3 {
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+
+        .email-report-section p {
+            margin-bottom: 20px;
+            opacity: 0.95;
+        }
+
+        .email-form {
+            display: flex;
+            gap: 10px;
+            max-width: 500px;
+            margin: 0 auto;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .email-form input[type="email"] {
+            flex: 1;
+            min-width: 250px;
+            padding: 12px 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        .email-form input[type="email"]::placeholder {
+            color: rgba(255,255,255,0.7);
+        }
+
+        .email-form input[type="email"]:focus {
+            outline: none;
+            border-color: white;
+            background: rgba(255,255,255,0.2);
+        }
+
+        .email-submit-btn {
+            background: white;
+            color: #3b82f6;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .email-submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        .email-note {
+            font-size: 0.85rem;
+            margin-top: 15px;
+            opacity: 0.85;
+        }
+        
+        .disclaimer {
+            background: #f3f4f6;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            font-size: 0.85rem;
+            color: #6b7280;
+            text-align: center;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                padding: 30px 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .calculator-body {
+                padding: 30px 20px;
+            }
+            
+            .roi-number {
+                font-size: 2.5rem;
+            }
+
+            .email-form {
+                flex-direction: column;
+            }
+
+            .email-form input[type="email"] {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="calculator-container">
+        <div class="header">
+            <h1>Permiso Discover ROI Calculator</h1>
+            <p class="subtitle">Calculate your identity visibility investment returns based on industry-validated metrics</p>
+        </div>
+        
+        <div class="calculator-body">
+            <div class="intro-section">
+                <h2>About Permiso Discover</h2>
+                <p>
+                    <strong>Permiso Discover</strong> is a comprehensive identity inventory and visibility solution that provides organizations with complete awareness of their identity attack surface across human, non-human, and AI identities. With <strong>50+ native integrations</strong>, Permiso Discover offers universal coverage across cloud service providers (AWS, Azure, GCP), SaaS applications, identity providers (Okta, Azure AD), and on-premises systems.
+                </p>
+                <p>
+                    Permiso Discover delivers complete identity visibility for a <strong>fixed $50,000 investment</strong>, providing budget predictability and eliminating cost surprises as your identity landscape grows. This includes real-time inventory tracking and comprehensive identity discovery across all environments.
+                </p>
+                <p>
+                    Organizations achieve <strong>measurable ROI within 3 to 6 months</strong> through reduced breach risk, improved compliance posture, cloud waste elimination, and operational efficiency gains, all while gaining the identity visibility needed to secure modern, distributed environments.
+                </p>
+            </div>
+
+            <div class="input-section">
+                <h2 style="margin-bottom: 25px; color: #1e3a8a;">Enter Your Organization Details</h2>
+                
+                <div class="input-grid">
+                    <div class="input-group">
+                        <label for="humanIdentities">Number of Employees</label>
+                        <input type="number" id="humanIdentities" value="1000" min="50" max="100000">
+                        <p class="help-text">Total employees, contractors, and vendors with system access</p>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="identitySystems">Number of Identity Systems</label>
+                        <select id="identitySystems">
+                            <option value="3">1-3 Systems</option>
+                            <option value="7" selected>4-10 Systems</option>
+                            <option value="15">11-20 Systems</option>
+                            <option value="30">20+ Systems</option>
+                        </select>
+                        <p class="help-text">IdPs, cloud platforms, SaaS apps, on-premises directories</p>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="industry">Industry</label>
+                        <select id="industry">
+                            <option value="4440000">General (Average)</option>
+                            <option value="10220000">United States Average</option>
+                            <option value="9770000">Healthcare</option>
+                            <option value="6080000">Financial Services</option>
+                            <option value="4440000">Technology</option>
+                            <option value="4440000">Manufacturing</option>
+                            <option value="4440000">Retail</option>
+                        </select>
+                        <p class="help-text">Your industry sector (affects breach cost calculations)</p>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="avgSalary">Average IT Salary (Optional)</label>
+                        <input type="number" id="avgSalary" value="95000" min="50000" max="200000">
+                        <p class="help-text">Used to calculate operational efficiency savings</p>
+                    </div>
+                </div>
+
+                <div class="assumptions-section">
+                    <div class="assumptions-header" onclick="toggleAssumptions()">
+                        <h3>📊 Industry Estimates (Editable)</h3>
+                        <span class="toggle-icon" id="toggleIcon">▼</span>
+                    </div>
+                    <div class="assumptions-content" id="assumptionsContent">
+                        <p style="margin-bottom: 15px; color: #92400e;">
+                            <strong>Don't have these numbers?</strong> We've pre-filled industry averages below. If you know your actual figures, you can edit them for a more accurate ROI calculation.
+                        </p>
+                        
+                        <div class="input-grid">
+                            <div class="input-group">
+                                <label for="nhiRatio">Non-Human Identities (Estimated)</label>
+                                <input type="number" id="nhiRatio" value="25000" min="0" max="1000000">
+                                <p class="help-text">Service accounts, API keys, machine identities (auto: 25x employees)</p>
+                            </div>
+                            
+                            <div class="input-group">
+                                <label for="privilegedAccounts">Privileged Accounts % (Estimated)</label>
+                                <input type="number" id="privilegedAccounts" value="15" min="5" max="50">
+                                <p class="help-text">Admin/high-privilege identities (industry avg: 15%)</p>
+                            </div>
+                            
+                            <div class="input-group">
+                                <label for="dormantIdentities">Dormant Identities % (Estimated)</label>
+                                <input type="number" id="dormantIdentities" value="12" min="5" max="40">
+                                <p class="help-text">Inactive accounts still provisioned (industry avg: 12%)</p>
+                            </div>
+                            
+                            <div class="input-group">
+                                <label for="overPrivileged">Over-Privileged % (Estimated)</label>
+                                <input type="number" id="overPrivileged" value="35" min="20" max="70">
+                                <p class="help-text">Permissions beyond actual usage (industry avg: 35%)</p>
+                            </div>
+                            
+                            <div class="input-group">
+                                <label for="weeklyHours">Weekly Identity Mgmt Hours (Estimated)</label>
+                                <input type="number" id="weeklyHours" value="15" min="5" max="80">
+                                <p class="help-text">Manual provisioning, reviews, audits (industry avg: 15 hrs)</p>
+                            </div>
+                        </div>
+                        
+                        <p class="assumption-note" style="margin-top: 20px;">
+                            💡 <strong>Pro tip:</strong> These estimates are based on Verizon DBIR, Gartner research, and Permiso customer data. Most organizations don't know these exact numbers—which is exactly why Permiso Discover is needed!
+                        </p>
+                    </div>
+                </div>
+                
+                <button class="calculate-btn" onclick="calculateROI()">Calculate My ROI</button>
+            </div>
+            
+            <div class="results-section" id="results">
+                <div class="results-header">
+                    <h2 style="color: #1e3a8a;">Your Permiso Discover ROI Analysis</h2>
+                </div>
+                
+                <div class="scenario-toggle">
+                    <button class="scenario-btn active" onclick="showScenario('conservative')">Conservative Scenario</button>
+                    <button class="scenario-btn" onclick="showScenario('realistic')">Realistic Scenario</button>
+                </div>
+                
+                <div class="roi-summary">
+                    <div class="roi-number" id="roiPercentage">1,390%</div>
+                    <div style="font-size: 1.5rem; margin-bottom: 10px;">First Year ROI</div>
+                    <div class="payback-period" id="paybackPeriod">Payback Period: 1.2 months</div>
+                </div>
+                
+                <div class="breakdown-grid">
+                    <div class="breakdown-card">
+                        <h3>🛡️ Risk Reduction Value</h3>
+                        <div class="breakdown-item">
+                            <span class="item-label">Breach Risk Avoidance</span>
+                            <span class="item-value" id="breachAvoidance">$105,000</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="item-label">Compliance Risk Reduction</span>
+                            <span class="item-value" id="complianceReduction">$84,000</span>
+                        </div>
+                    </div>
+                    
+                    <div class="breakdown-card">
+                        <h3>💰 Direct Cost Savings</h3>
+                        <div class="breakdown-item">
+                            <span class="item-label">Identity Cleanup Savings</span>
+                            <span class="item-value" id="identitySavings">$168,000</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="item-label">Operational Efficiency</span>
+                            <span class="item-value" id="efficiencySavings">$95,000</span>
+                        </div>
+                    </div>
+                    
+                    <div class="breakdown-card">
+                        <h3>📊 Identity Metrics</h3>
+                        <div class="breakdown-item">
+                            <span class="item-label">Total Identities Discovered</span>
+                            <span class="item-value" id="totalIdentities">46,000</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="item-label">High-Risk Identities</span>
+                            <span class="item-value" id="riskIdentities">8,280</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="item-label">Cost per Identity Secured</span>
+                            <span class="item-value" id="costPerIdentity">$1.09</span>
+                        </div>
+                    </div>
+                    
+                    <div class="breakdown-card full-width">
+                        <h3>📈 Financial Summary</h3>
+                        <div class="breakdown-item">
+                            <span class="item-label">Total Annual Value</span>
+                            <span class="item-value" id="totalValue">$452,000</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="item-label">Permiso Investment</span>
+                            <span class="item-value">$50,000</span>
+                        </div>
+                        <div class="breakdown-item">
+                            <span class="item-label">Net Return</span>
+                            <span class="item-value" id="netReturn">$402,000</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="total-row">
+                    <span>3-Year Projected ROI</span>
+                    <span id="threeYearROI">4,170%</span>
+                </div>
+                
+                <div class="investment-reminder">
+                    <strong>Fixed Investment: $50,000</strong><br>
+                    Complete identity visibility across all environments. Unlimited identities. No per-seat costs
+                </div>
+
+                <div class="email-report-section">
+                    <h3>📧 Get Your Personalized Executive Business Case</h3>
+                    <p>Receive a professional ROI analysis you can share with leadership and your investment committee—complete with your organization's specific numbers and industry validation.</p>
+                    <form class="email-form" onsubmit="handleEmailSubmit(event)">
+                        <input type="email" id="emailInput" placeholder="Enter your work email" required>
+                        <button type="submit" class="email-submit-btn">Email Me the Business Case</button>
+                    </form>
+                    <p class="email-note">
+                        ✓ Personalized ROI summary &nbsp;|&nbsp; ✓ Executive presentation format &nbsp;|&nbsp; ✓ Industry benchmarks &nbsp;|&nbsp; ✓ Budget justification support
+                    </p>
+                </div>
+                
+                <div class="disclaimer">
+                    Calculations based on industry-validated data from IBM Cost of a Data Breach Report 2025, Verizon DBIR, and verified customer case studies. 
+                    Conservative scenario applies probability adjustments: Breach (2%), Compliance (15%), Identity Cleanup (45%), Operational Efficiency (65%). 
+                    Realistic scenario: Breach (5%), Compliance (30%), Identity Cleanup (70%), Operational Efficiency (85%).
+                    Individual results may vary based on implementation and organizational factors.
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentScenario = 'conservative';
+        
+        // Probability multipliers for scenarios
+        const scenarios = {
+            conservative: {
+                breach: 0.02,
+                compliance: 0.15,
+                cloud: 0.45,
+                license: 0.45,
+                efficiency: 0.65
+            },
+            realistic: {
+                breach: 0.05,
+                compliance: 0.30,
+                cloud: 0.70,
+                license: 0.70,
+                efficiency: 0.85
+            }
+        };
+
+        function toggleAssumptions() {
+            const content = document.getElementById('assumptionsContent');
+            const icon = document.getElementById('toggleIcon');
+            
+            content.classList.toggle('show');
+            icon.classList.toggle('open');
+        }
+
+        // Auto-update NHI when human identities changes
+        document.getElementById('humanIdentities').addEventListener('input', function() {
+            const humanIdentities = parseInt(this.value) || 1000;
+            const nhiField = document.getElementById('nhiRatio');
+            // Only auto-update if user hasn't manually changed it
+            if (!nhiField.dataset.manuallyEdited) {
+                nhiField.value = humanIdentities * 25;
+            }
+        });
+
+        // Mark NHI field as manually edited when user changes it
+        document.getElementById('nhiRatio').addEventListener('input', function() {
+            this.dataset.manuallyEdited = 'true';
+        });
+        
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-US', {
+                style: 'currency',
+                currency: 'USD',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+        
+        function calculateROI() {
+            // Get all inputs (now all are editable)
+            const humanIdentities = parseInt(document.getElementById('humanIdentities').value);
+            const nonHumanIdentities = parseInt(document.getElementById('nhiRatio').value);
+            const privilegedPercent = parseInt(document.getElementById('privilegedAccounts').value) / 100;
+            const identitySystems = parseInt(document.getElementById('identitySystems').value);
+            const dormantPercent = parseInt(document.getElementById('dormantIdentities').value) / 100;
+            const overPrivilegedPercent = parseInt(document.getElementById('overPrivileged').value) / 100;
+            const weeklyHours = parseInt(document.getElementById('weeklyHours').value);
+            const breachCost = parseInt(document.getElementById('industry').value);
+            const avgSalary = parseInt(document.getElementById('avgSalary').value);
+            
+            // Calculate total identities
+            const totalIdentities = humanIdentities + nonHumanIdentities;
+            
+            // Show results
+            document.getElementById('results').style.display = 'block';
+            
+            // Calculate for current scenario
+            updateResults();
+            
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function showScenario(scenario) {
+            currentScenario = scenario;
+            
+            // Update button states
+            document.querySelectorAll('.scenario-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Update results
+            updateResults();
+        }
+        
+        function updateResults() {
+            // Get all inputs
+            const humanIdentities = parseInt(document.getElementById('humanIdentities').value);
+            const nonHumanIdentities = parseInt(document.getElementById('nhiRatio').value);
+            const privilegedPercent = parseInt(document.getElementById('privilegedAccounts').value) / 100;
+            const identitySystems = parseInt(document.getElementById('identitySystems').value);
+            const dormantPercent = parseInt(document.getElementById('dormantIdentities').value) / 100;
+            const overPrivilegedPercent = parseInt(document.getElementById('overPrivileged').value) / 100;
+            const weeklyHours = parseInt(document.getElementById('weeklyHours').value);
+            const breachCost = parseInt(document.getElementById('industry').value);
+            const avgSalary = parseInt(document.getElementById('avgSalary').value);
+            
+            // Recalculate everything
+            const totalIdentities = humanIdentities + nonHumanIdentities;
+            const privilegedIdentities = Math.round(totalIdentities * privilegedPercent);
+            const dormantIdentities = Math.round(totalIdentities * dormantPercent);
+            
+            const investment = 50000;
+            const complianceViolationCost = 2800000;
+            const hourlyRate = avgSalary / 2080;
+            
+            const baseCloudSpend = humanIdentities * 1800;
+            const nhiCloudImpact = nonHumanIdentities * 18;
+            const totalCloudSpend = baseCloudSpend + nhiCloudImpact;
+            
+            const saasPerEmployee = humanIdentities > 2000 ? 1600 : 1800;
+            const estimatedSaaSSpend = humanIdentities * saasPerEmployee;
+            
+            const identityRiskFactor = Math.log10(totalIdentities + 1) / 6;
+            const systemComplexity = identitySystems / 40;
+            const breachRiskFactor = 0.12 + (identityRiskFactor * 0.08) + (systemComplexity * 0.05);
+            const rawBreachAvoidance = breachCost * breachRiskFactor;
+            
+            const complianceRiskFactor = humanIdentities > 1000 ? 0.04 : 0.03;
+            const rawComplianceAvoidance = complianceViolationCost * complianceRiskFactor;
+            
+            const identityDrivenWaste = 0.04 + (dormantPercent * 0.15) + (overPrivilegedPercent * 0.08);
+            const cloudWasteRecovery = 0.50;
+            const cloudWasteSavings = totalCloudSpend * identityDrivenWaste * cloudWasteRecovery;
+            
+            const dormantLicenseCount = Math.floor(humanIdentities * dormantPercent);
+            const licenseRecoveryRate = 0.45;
+            const licenseSavings = dormantLicenseCount * saasPerEmployee * licenseRecoveryRate;
+            
+            const rawIdentitySavings = cloudWasteSavings + licenseSavings;
+            
+            const efficiencyGainPercent = 0.22 + (totalIdentities / 500000);
+            const annualHoursSaved = weeklyHours * 52 * Math.min(efficiencyGainPercent, 0.30);
+            const rawEfficiencySavings = annualHoursSaved * hourlyRate;
+            
+            // Apply probability adjustments based on scenario
+            const probabilities = scenarios[currentScenario];
+            
+            const breachAvoidance = rawBreachAvoidance * probabilities.breach;
+            const complianceAvoidance = rawComplianceAvoidance * probabilities.compliance;
+            const identitySavings = rawIdentitySavings * probabilities.cloud;
+            const efficiencySavings = rawEfficiencySavings * probabilities.efficiency;
+            
+            // Calculate totals
+            const totalValue = breachAvoidance + complianceAvoidance + identitySavings + efficiencySavings;
+            const netReturn = totalValue - investment;
+            const roiPercentage = (netReturn / investment) * 100;
+            
+            // Calculate payback period in months
+            const monthlyReturn = totalValue / 12;
+            const paybackMonths = investment / monthlyReturn;
+            
+            // Calculate 3-year ROI
+            const year2Value = totalValue * 0.75;
+            const year3Value = totalValue * 0.60;
+            const threeYearTotal = totalValue + year2Value + year3Value;
+            const threeYearROI = ((threeYearTotal - investment) / investment) * 100;
+            
+            // Update UI
+            document.getElementById('breachAvoidance').textContent = formatCurrency(breachAvoidance);
+            document.getElementById('complianceReduction').textContent = formatCurrency(complianceAvoidance);
+            document.getElementById('identitySavings').textContent = formatCurrency(identitySavings);
+            document.getElementById('efficiencySavings').textContent = formatCurrency(efficiencySavings);
+            document.getElementById('totalValue').textContent = formatCurrency(totalValue);
+            document.getElementById('netReturn').textContent = formatCurrency(netReturn);
+            document.getElementById('roiPercentage').textContent = Math.round(roiPercentage).toLocaleString() + '%';
+            document.getElementById('paybackPeriod').textContent = `Payback Period: ${paybackMonths.toFixed(1)} months`;
+            document.getElementById('threeYearROI').textContent = Math.round(threeYearROI).toLocaleString() + '%';
+            
+            // Update identity metrics
+            document.getElementById('totalIdentities').textContent = totalIdentities.toLocaleString();
+            document.getElementById('riskIdentities').textContent = (privilegedIdentities + dormantIdentities).toLocaleString();
+            document.getElementById('costPerIdentity').textContent = formatCurrency(investment / totalIdentities);
+        }
+
+        function handleEmailSubmit(event) {
+            event.preventDefault();
+            
+            const email = document.getElementById('emailInput').value;
+            
+            // Get current calculation data
+            const humanIdentities = parseInt(document.getElementById('humanIdentities').value);
+            const nonHumanIdentities = parseInt(document.getElementById('nhiRatio').value);
+            const identitySystems = parseInt(document.getElementById('identitySystems').value);
+            const industry = document.getElementById('industry').options[document.getElementById('industry').selectedIndex].text;
+            const dormantPercent = parseInt(document.getElementById('dormantIdentities').value);
+            const privilegedPercent = parseInt(document.getElementById('privilegedAccounts').value);
+            
+            // TODO: Send this data to your backend/CRM
+            console.log('Email submission:', {
+                email: email,
+                humanIdentities: humanIdentities,
+                nonHumanIdentities: nonHumanIdentities,
+                identitySystems: identitySystems,
+                industry: industry,
+                dormantPercent: dormantPercent,
+                privilegedPercent: privilegedPercent,
+                scenario: currentScenario,
+                timestamp: new Date().toISOString()
+            });
+            
+            // Show success message
+            alert('Thank you! We\'ll send your personalized executive business case to ' + email + ' shortly.');
+            
+            // Clear the form
+            document.getElementById('emailInput').value = '';
+        }
+    </script>
+    {{ standard_footer_includes }}
+</body>
+</html>
